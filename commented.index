@@ -1,0 +1,1680 @@
+<!DOCTYPE html>  <!-- tells the browser this is an HTML5 document -->
+<html lang="en">  <!-- root element; lang="en" helps screen readers know the language -->
+<head>  <!-- everything in <head> is setup info, not visible content -->
+<meta charset="UTF-8">  <!-- use UTF-8 encoding so special chars (⌫ ⏎) display correctly -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">  <!-- makes the page fit phone/tablet screens properly -->
+<title>Floating Keyboard</title>  <!-- text shown on the browser tab -->
+
+<!-- ── GOOGLE FONTS ── load three fonts from Google's CDN before the page renders -->
+<link rel="preconnect" href="https://fonts.googleapis.com">  <!-- open a fast connection to Google Fonts early -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>  <!-- same for the font file server (crossorigin = different domain) -->
+<!-- actually download the three fonts we need at different weights -->
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Display:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>  <!-- all CSS lives inside this tag -->
+
+/* ── RESET ── remove every browser's built-in spacing so we start from zero */
+*{margin:0;padding:0;box-sizing:border-box;}
+/* box-sizing:border-box means padding/border are included in element width — much easier to reason about */
+
+/* ── CSS VARIABLES (light mode defaults) ──
+   Variables start with -- and are read with var(--name).
+   Changing one variable here updates every element that uses it. */
+:root{
+  /* brand blue used for buttons, highlights, active states */
+  --md-primary:#1a73e8;
+  /* light blue tint used as backgrounds for selected/highlighted containers */
+  --md-primary-container:#d3e3fd;
+  /* text color on top of the primary blue (white so it's readable) */
+  --md-on-primary:#fff;
+  /* dark text color for things placed on the light blue container */
+  --md-on-primary-container:#041e49;
+  /* neutral grey used for secondary text and icons */
+  --md-secondary:#5f6368;
+  /* light grey background for chips, tags, secondary containers */
+  --md-secondary-container:#e8eaed;
+  /* dark text for content sitting on the grey secondary container */
+  --md-on-secondary-container:#1c1b1f;
+  /* main card / input background — very light grey */
+  --md-surface:#f8f9fa;
+  /* slightly bluer surface used for raised sections */
+  --md-surface1:#f0f4ff;
+  /* even bluer, used for active/hovered containers */
+  --md-surface2:#e8f0fe;
+  /* primary text color on light surfaces */
+  --md-on-surface:#202124;
+  /* secondary/dimmer text color */
+  --md-on-surface-var:#5f6368;
+  /* border color for cards and inputs */
+  --md-outline:#dadce0;
+  /* softer border — used inside elements */
+  --md-outline-var:#bdc1c6;
+  /* red used for errors */
+  --md-error:#c5221f;
+  /* light red background for error messages */
+  --md-error-container:#fce8e6;
+  /* green for success states */
+  --md-success:#137333;
+  /* light green background for success messages */
+  --md-success-container:#e6f4ea;
+  /* page background — pure white in light mode */
+  --md-bg:#fff;
+  /* keyboard key background */
+  --md-key-bg:#fff;
+  /* very subtle blue tint when hovering a key */
+  --md-key-hover:rgba(26,115,232,0.08);
+  /* stronger blue tint when a key is actively pressed */
+  --md-key-active:rgba(26,115,232,0.2);
+  /* dark semi-transparent overlay used behind modals */
+  --md-scrim:rgba(32,33,36,0.5);
+  /* standard drop shadow for cards */
+  --md-shadow:0 1px 3px rgba(60,64,67,.3),0 4px 8px rgba(60,64,67,.15);
+  /* larger drop shadow for the camera panel */
+  --md-shadow-lg:0 2px 6px rgba(60,64,67,.3),0 8px 24px rgba(60,64,67,.18);
+  /* corner-radius tokens — xs=tiny, xl=fully pill-shaped */
+  --radius-xs:4px;--radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:28px;
+  /* font stacks — Google Sans first, Roboto as fallback, then generic sans-serif */
+  --font-sans:'Google Sans','Roboto',sans-serif;
+  /* display font for large headings */
+  --font-display:'Google Sans Display','Google Sans',sans-serif;
+  /* monospace font for keys, code-like labels */
+  --font-mono:'Roboto Mono',monospace;
+  /* default CSS transition timing used everywhere for smooth hover/focus animations */
+  --transition:.2s cubic-bezier(.2,0,0,1);
+}
+
+/* ── DARK MODE overrides ──
+   when <body> has class="dark", these variables replace the :root ones above.
+   Every element using var(--md-*) automatically re-renders in dark colors. */
+body.dark{
+  --md-primary:#8ab4f8;              /* lighter blue — readable on dark backgrounds */
+  --md-primary-container:#1a4a9c;    /* deep navy container */
+  --md-on-primary:#072659;           /* very dark blue text on the primary */
+  --md-on-primary-container:#d3e3fd; /* light text on the navy container */
+  --md-secondary:#9aa0a6;            /* lighter grey for secondary text */
+  --md-secondary-container:#3c4043;  /* dark grey chip backgrounds */
+  --md-on-secondary-container:#e8eaed; /* near-white text on dark chips */
+  --md-surface:#1e1e2e;              /* dark purple-grey card background */
+  --md-surface1:#252535;             /* slightly lighter raised surface */
+  --md-surface2:#2d2d3f;             /* even lighter for active containers */
+  --md-on-surface:#e8eaed;           /* near-white primary text */
+  --md-on-surface-var:#9aa0a6;       /* grey secondary text */
+  --md-outline:#5f6368;              /* medium grey border */
+  --md-outline-var:#3c4043;          /* darker inner border */
+  --md-bg:#1a1a2e;                   /* darkest background — deep navy */
+  --md-key-bg:#252535;               /* dark key background */
+  --md-key-hover:rgba(138,180,248,0.08);  /* subtle blue hover on dark keys */
+  --md-key-active:rgba(138,180,248,0.2);  /* stronger blue press state */
+  --md-scrim:rgba(0,0,0,0.6);        /* darker overlay for modals on dark bg */
+  --md-shadow:0 1px 3px rgba(0,0,0,.4),0 4px 8px rgba(0,0,0,.3);    /* deeper shadows in dark mode */
+  --md-shadow-lg:0 2px 6px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); /* large deep shadow */
+}
+
+/* ── BODY ── base page styles */
+body{
+  background:var(--md-bg);           /* page background from variable (switches light/dark) */
+  color:var(--md-on-surface);        /* default text color */
+  font-family:var(--font-sans);      /* Google Sans for all text unless overridden */
+  min-height:100vh;                  /* always at least as tall as the viewport */
+  overflow-x:hidden;                 /* prevent horizontal scrollbar */
+  transition:background var(--transition),color var(--transition); /* smooth fade when toggling dark mode */
+}
+
+/* ── APP WRAPPER ── the centered column that holds everything */
+#app{
+  display:flex;                      /* lay children out as a flex container */
+  flex-direction:column;             /* stack children vertically */
+  align-items:center;                /* horizontally center each child */
+  padding:16px;                      /* 16px breathing room on all sides */
+  gap:12px;                          /* 12px space between each child section */
+  max-width:800px;                   /* never wider than 800px */
+  margin:0 auto;                     /* center the whole column on wide screens */
+}
+
+/* ── HEADER ── top bar with title and theme toggle */
+#header{
+  display:flex;                      /* row layout */
+  align-items:center;                /* vertically center the logo and button */
+  justify-content:space-between;     /* push logo left, button right */
+  width:100%;                        /* span full column width */
+  padding:0 4px;                     /* tiny horizontal padding to align with content */
+}
+
+/* brand = the logo icon + title group on the left */
+.brand{display:flex;align-items:center;gap:10px;}  /* row, 10px gap between icon and text */
+
+/* the blue rounded-square behind the keyboard SVG icon */
+.brand-icon{
+  width:36px;height:36px;            /* fixed square size */
+  border-radius:10px;                /* rounded corners */
+  background:linear-gradient(135deg,#1a73e8,#4285f4); /* diagonal blue gradient */
+  display:flex;align-items:center;justify-content:center; /* center the SVG inside */
+  box-shadow:0 2px 8px rgba(66,133,244,0.35); /* soft blue glow shadow */
+}
+.brand-icon svg{width:20px;height:20px;fill:#fff;} /* white icon, 20×20px inside the 36px box */
+
+/* page title */
+h1{
+  font-family:var(--font-display);   /* use the display (headline) font */
+  font-size:1.35rem;                 /* slightly larger than body text */
+  font-weight:700;                   /* bold */
+  color:var(--md-on-surface);        /* main text color */
+  letter-spacing:-.01em;             /* very slight tightening for display text */
+}
+h1 em{font-style:normal;color:var(--md-primary);} /* "Keyboard" word gets blue color, no italic */
+
+.header-actions{display:flex;gap:8px;} /* right side of header — flex row with gaps */
+
+/* round icon button (used for the theme toggle) */
+.icon-btn{
+  background:transparent;border:none; /* no background or border by default */
+  color:var(--md-on-surface-var);     /* grey icon color */
+  width:40px;height:40px;            /* fixed 40×40 hit area */
+  border-radius:50%;                 /* circle shape */
+  display:flex;align-items:center;justify-content:center; /* center the SVG */
+  cursor:pointer;                    /* show hand cursor on hover */
+  transition:background var(--transition),color var(--transition); /* smooth color change */
+  font-size:18px;                    /* fallback if SVG fails to load */
+}
+.icon-btn:hover{
+  background:var(--md-secondary-container); /* grey fill on hover */
+  color:var(--md-on-secondary-container);   /* darker icon color on hover */
+}
+
+/* ── STATUS CHIP ── the small pill at the top showing camera/keyboard state */
+#status-wrap{width:100%;display:flex;justify-content:center;} /* full-width wrapper, chip is centered */
+#status-bar{
+  display:inline-flex;               /* shrink to content width */
+  align-items:center;                /* vertically align dot and text */
+  gap:8px;                           /* space between dot and message */
+  padding:6px 16px;                  /* vertical and horizontal padding inside the pill */
+  border-radius:var(--radius-xl);    /* fully rounded pill shape */
+  font-size:12px;font-weight:500;    /* small medium-weight label text */
+  letter-spacing:.01em;              /* very slight letter spacing */
+  background:var(--md-surface2);     /* default: light blue-grey background */
+  color:var(--md-on-surface-var);    /* default: grey text */
+  border:1px solid var(--md-outline); /* subtle border */
+  transition:all var(--transition);  /* animate all property changes */
+}
+/* the small colored dot inside the status chip */
+#status-dot{
+  width:7px;height:7px;              /* tiny circle */
+  border-radius:50%;                 /* make it perfectly round */
+  background:var(--md-outline);      /* grey by default */
+  transition:background var(--transition); /* color fades when state changes */
+}
+/* .active state = keyboard is on and hands are detected (green) */
+#status-bar.active{
+  background:var(--md-success-container); /* light green background */
+  color:var(--md-success);                /* green text */
+  border-color:rgba(19,115,51,.2);        /* faint green border */
+}
+#status-bar.active #status-dot{background:var(--md-success);} /* green dot */
+
+/* .warn state = waiting for input or camera not started (blue) */
+#status-bar.warn{
+  background:var(--md-primary-container); /* light blue background */
+  color:var(--md-on-primary-container);   /* dark blue text */
+  border-color:rgba(26,115,232,.2);       /* faint blue border */
+}
+#status-bar.warn #status-dot{background:var(--md-primary);} /* blue dot */
+
+/* .clap state = keyboard just activated (bright blue) */
+#status-bar.clap{
+  background:var(--md-primary-container); /* same light blue as warn */
+  color:var(--md-primary);               /* brighter blue text */
+  border-color:rgba(26,115,232,.3);      /* slightly more opaque border */
+}
+#status-bar.clap #status-dot{background:var(--md-primary);} /* blue dot */
+
+/* ── SCENE ── the webcam + canvas overlay panel */
+#scene{
+  position:relative;                 /* so absolutely-positioned children are placed relative to this box */
+  width:100%;                        /* full column width */
+  aspect-ratio:16/10;               /* always keeps 16:10 proportions as it resizes */
+  border-radius:var(--radius-lg);   /* rounded corners */
+  overflow:hidden;                   /* clips children (video, canvas) to the rounded corners */
+  background:#0a0a0f;               /* very dark fallback before camera loads */
+  box-shadow:var(--md-shadow-lg);   /* large card shadow */
+  border:1px solid var(--md-outline); /* subtle border */
+}
+#webcam{
+  position:absolute;                 /* placed on top of the dark background */
+  width:100%;height:100%;           /* fill the entire scene box */
+  object-fit:cover;                  /* crop the video to fill without distortion */
+  transform:scaleX(-1);             /* mirror horizontally so it feels like a mirror, not a camera */
+  opacity:.9;                        /* very slightly dim so overlays are more visible */
+}
+#overlay{
+  position:absolute;                 /* stacked on top of the video */
+  top:0;left:0;                      /* aligned to top-left corner of scene */
+  width:100%;height:100%;           /* same size as the scene */
+  pointer-events:none;               /* clicks pass through to elements below */
+}
+
+/* ── CALIBRATION OVERLAY ── dark panel shown during pinch calibration */
+#cal-overlay{
+  position:absolute;top:0;left:0;   /* covers the full scene */
+  width:100%;height:100%;
+  background:rgba(10,10,20,.78);    /* dark semi-transparent background */
+  display:flex;flex-direction:column;align-items:center;justify-content:center; /* center contents */
+  gap:16px;                          /* space between title, instruction, meter, feedback */
+  z-index:8;                         /* sit above the video and keyboard canvas */
+  pointer-events:none;               /* clicks pass through */
+}
+#cal-overlay.hidden{display:none;}  /* JS adds/removes this class to show/hide the overlay */
+
+/* large white title text inside the calibration overlay */
+#cal-title{
+  font-family:var(--font-display);font-size:1.15rem;font-weight:500;
+  color:#e8eaed;                     /* near-white — readable on dark overlay */
+  letter-spacing:-.01em;
+}
+/* smaller instruction text below the title */
+#cal-instruction{
+  font-size:12px;color:#9aa0a6;      /* medium grey */
+  letter-spacing:.02em;
+  text-align:center;padding:0 2rem;line-height:1.8; /* centered, spaced lines */
+}
+.cal-progress{width:200px;}         /* fixed-width wrapper for the progress bar */
+
+/* grey track behind the blue progress fill */
+#cal-meter-wrap{
+  width:100%;height:8px;             /* thin horizontal track */
+  background:rgba(255,255,255,.12);  /* faint white track on dark background */
+  border-radius:4px;overflow:hidden; /* round the track, clip the fill */
+}
+/* the blue fill that grows as calibration progresses */
+#cal-meter{
+  height:100%;width:0%;             /* starts empty; JS sets width as a percentage */
+  border-radius:4px;
+  background:linear-gradient(90deg,#4285f4,#8ab4f8); /* blue gradient fill */
+  transition:width .1s;             /* smooth growth animation */
+}
+/* small feedback text below the bar (e.g. "Good — now release") */
+#cal-feedback{font-size:12px;color:#8ab4f8;letter-spacing:.04em;min-height:16px;text-align:center;}
+
+/* ── INACTIVE OVERLAY ── shown over the camera when keyboard is off */
+#kb-inactive-overlay{
+  position:absolute;top:0;left:0;   /* covers the full scene */
+  width:100%;height:100%;
+  background:var(--md-scrim);       /* dark semi-transparent veil */
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;                          /* space between any stacked children */
+  pointer-events:none;               /* non-interactive — just a visual prompt */
+  z-index:5;                         /* above video, below calibration overlay */
+  transition:opacity .35s;           /* fades in/out smoothly */
+  backdrop-filter:blur(2px);         /* blurs the camera feed behind it */
+}
+/* when JS adds .hidden, the overlay becomes invisible */
+#kb-inactive-overlay.hidden{opacity:0;pointer-events:none;}
+
+/* the frosted card showing the fist gesture hint */
+.gesture-card{
+  display:flex;flex-direction:column;align-items:center;gap:10px; /* vertical centered column */
+  background:rgba(255,255,255,.07);  /* very faint white glass effect */
+  border:1px solid rgba(255,255,255,.14); /* subtle white border */
+  border-radius:var(--radius-md);    /* rounded corners */
+  padding:20px 32px;                 /* comfortable breathing room */
+}
+.gesture-icon{display:flex;align-items:center;justify-content:center;} /* center the SVG icon */
+
+/* the floating animation applied to the fist SVG icon */
+.gesture-anim{animation:float 2.2s ease-in-out infinite;} /* loop the float keyframe forever */
+@keyframes float{
+  0%,100%{transform:translateY(0);opacity:.7;}   /* resting position, slightly faded */
+  50%{transform:translateY(-8px);opacity:1;}     /* float up 8px, fully opaque at midpoint */
+}
+/* caption text under the fist icon */
+.gesture-label{
+  font-size:12px;color:rgba(255,255,255,.8); /* near-white readable text */
+  letter-spacing:.05em;text-transform:uppercase; /* small-caps feel */
+  font-family:var(--font-mono);text-align:center; /* monospace for a technical look */
+}
+
+/* ── ACTIVATION FLASH ── brief blue flash that plays when keyboard turns on/off */
+#activation-flash{
+  position:absolute;top:0;left:0;   /* covers full scene */
+  width:100%;height:100%;
+  background:rgba(66,133,244,.15);  /* translucent blue */
+  pointer-events:none;               /* non-interactive */
+  opacity:0;                         /* invisible by default */
+  z-index:6;                         /* above inactive overlay */
+  transition:opacity .1s;            /* quick fade for snappy feel */
+}
+/* JS sets opacity:1 then back to 0 to play the flash */
+
+/* ── START BUTTON ── the "Enable Camera" button shown before camera is on */
+#start-btn{
+  position:absolute;                 /* floats in the center of the scene */
+  top:50%;left:50%;transform:translate(-50%,-50%); /* perfect center trick */
+  background:var(--md-primary);color:#fff; /* blue background, white text */
+  border:none;padding:14px 32px;    /* no border; generous padding */
+  font-family:var(--font-sans);font-size:14px;font-weight:500;
+  letter-spacing:.01em;border-radius:var(--radius-xl); /* pill shape */
+  cursor:pointer;z-index:10;        /* sits above everything else */
+  box-shadow:0 1px 3px rgba(26,115,232,.4),0 4px 12px rgba(26,115,232,.25); /* blue glow shadow */
+  transition:all .2s;               /* smooth hover transitions */
+  display:flex;align-items:center;gap:8px; /* row layout for icon + text */
+}
+#start-btn:hover{
+  background:#1967d2;               /* slightly darker blue on hover */
+  transform:translate(-50%,-50%) scale(1.02); /* maintain centering + tiny scale-up */
+  box-shadow:0 2px 6px rgba(26,115,232,.5),0 8px 20px rgba(26,115,232,.3); /* bigger glow */
+}
+
+/* ── PINCH METERS ── two progress bars showing left/right pinch strength */
+#pinch-meters{
+  display:flex;gap:16px;width:100%; /* two bars side by side */
+  padding:0 4px;align-items:center;
+}
+/* wrapper card for each individual meter */
+.pmeter-wrap{
+  display:flex;align-items:center;gap:10px;flex:1; /* each takes equal width */
+  background:var(--md-surface1);    /* light raised background */
+  border:1px solid var(--md-outline);
+  border-radius:var(--radius-sm);   /* small rounded corners */
+  padding:8px 12px;
+}
+/* "Left" / "Right" label text */
+.pmeter-label{
+  font-size:11px;font-weight:500;color:var(--md-on-surface-var);
+  letter-spacing:.04em;font-family:var(--font-mono); /* monospace for alignment */
+  white-space:nowrap;               /* prevent wrapping */
+}
+/* grey track for the bar */
+.pmeter-bar{
+  flex:1;height:6px;                /* stretches to fill remaining space */
+  background:var(--md-outline);     /* grey track */
+  border-radius:3px;overflow:hidden; /* round and clip the fill */
+}
+/* the fill element — width is set by JS based on pinch distance */
+.pmeter-fill{
+  height:100%;border-radius:3px;
+  background:var(--md-outline-var); /* default grey when not pinching */
+  transition:width .08s,background .12s; /* smooth width and color transitions */
+}
+.pmeter-fill.close{background:var(--md-primary);}  /* turns blue when fingers are close */
+.pmeter-fill.pinched{
+  background:linear-gradient(90deg,#34a853,#0f9d58); /* green gradient when fully pinched */
+}
+
+/* ── WORD PREDICTIONS ── row of suggested next-word buttons */
+#predictions{
+  display:flex;gap:8px;width:100%;  /* row of buttons */
+  align-items:center;min-height:38px; /* reserve space even when buttons are hidden */
+}
+#pred-label{
+  font-size:11px;color:var(--md-on-surface-var);
+  letter-spacing:.04em;text-transform:uppercase; /* "SUGGESTIONS" label */
+  white-space:nowrap;font-weight:500;
+}
+/* each individual word prediction pill button */
+.pred-btn{
+  background:var(--md-surface1);    /* light background */
+  border:1px solid var(--md-outline);
+  color:var(--md-primary);          /* blue text so it looks tappable */
+  padding:6px 16px;
+  font-family:var(--font-sans);font-size:13px;font-weight:500;
+  border-radius:var(--radius-xl);   /* pill shape */
+  cursor:pointer;
+  transition:all .15s;
+  flex:1;max-width:160px;           /* equal width, max 160px each */
+  text-align:center;
+}
+.pred-btn:hover{
+  background:var(--md-primary-container); /* light blue on hover */
+  border-color:var(--md-primary);
+}
+
+/* ── OUTPUT SECTION ── the text area where typed text appears */
+#output-section{width:100%;display:flex;flex-direction:column;gap:8px;} /* stacked column */
+#output-top{
+  display:flex;align-items:center;justify-content:space-between; /* label left, char count right */
+  padding:0 2px;
+}
+#output-label{
+  font-size:12px;font-weight:500;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--md-on-surface-var); /* "TYPED TEXT" label */
+}
+#char-count{font-size:12px;color:var(--md-on-surface-var);} /* "0 characters" counter */
+
+/* the actual editable text area */
+#typed-output{
+  width:100%;min-height:96px;       /* always at least 96px tall */
+  background:var(--md-surface);     /* light card background */
+  border:1px solid var(--md-outline);
+  border-radius:var(--radius-md);   /* rounded corners */
+  padding:14px 16px;                /* comfortable inner padding */
+  font-family:var(--font-sans);font-size:1rem;
+  color:var(--md-on-surface);
+  resize:none;                       /* disable manual resize handle */
+  outline:none;                      /* remove default browser focus ring */
+  line-height:1.6;                   /* comfortable reading spacing */
+  transition:border-color var(--transition),box-shadow var(--transition);
+}
+#typed-output:focus{
+  border-color:var(--md-primary);   /* blue border when focused */
+  box-shadow:0 0 0 2px rgba(26,115,232,.2); /* soft blue ring around the field */
+}
+
+/* ── AUTOCORRECT BAR ── shown above controls when a correction is available */
+#autocorrect-bar{
+  display:none;                      /* hidden by default; JS sets display:flex to show it */
+  align-items:center;gap:10px;
+  background:var(--md-primary-container); /* light blue */
+  border:1px solid var(--md-primary);
+  border-radius:var(--radius-sm);
+  padding:8px 14px;
+}
+#ac-label{
+  font-size:11px;color:var(--md-on-primary-container);
+  letter-spacing:.04em;text-transform:uppercase; /* "AUTOCORRECT" label */
+  font-weight:500;white-space:nowrap;
+}
+#ac-suggestion{color:var(--md-primary);font-weight:500;flex:1;font-size:13px;} /* "teh → the" text */
+
+/* ── CONTROLS ROW ── toggles and action buttons below the text area */
+#controls{
+  display:flex;align-items:center;gap:6px; /* row of chips and buttons */
+  flex-wrap:wrap;                    /* wrap to next line on narrow screens */
+  padding:4px 0;
+}
+/* standard outlined pill button */
+.ctrl-btn{
+  background:var(--md-surface1);
+  border:1px solid var(--md-outline);
+  color:var(--md-on-surface-var);
+  padding:6px 14px;
+  font-family:var(--font-sans);font-size:12px;font-weight:500;
+  border-radius:var(--radius-xl);   /* pill shape */
+  cursor:pointer;transition:all .15s;
+}
+.ctrl-btn:hover{
+  background:var(--md-secondary-container); /* grey fill on hover */
+  color:var(--md-on-secondary-container);
+  border-color:var(--md-secondary);
+}
+/* .primary-btn variant — filled blue, used for "Accept" */
+.ctrl-btn.primary-btn{
+  background:var(--md-primary);color:#fff;border-color:var(--md-primary);
+}
+.ctrl-btn.primary-btn:hover{background:#1967d2;} /* darker blue on hover */
+
+#controls-right{margin-left:auto;display:flex;gap:6px;} /* push undo/clear/copy etc. to the right */
+
+/* toggle chip — a checkbox styled as a selectable pill (Autocorrect, Sound, Predictions) */
+.toggle-chip{
+  display:flex;align-items:center;gap:7px;
+  cursor:pointer;
+  padding:6px 14px;
+  border:1px solid var(--md-outline);
+  border-radius:var(--radius-xl);
+  font-size:12px;font-weight:500;
+  color:var(--md-on-surface-var);
+  background:var(--md-surface1);
+  user-select:none;                  /* prevent text selection when clicking quickly */
+  transition:all .15s;
+}
+.toggle-chip input{display:none;}   /* hide the actual checkbox — the chip itself is the visual */
+/* when the hidden checkbox IS checked, the chip turns blue */
+.toggle-chip:has(input:checked){
+  background:var(--md-primary-container); /* light blue background when active */
+  color:var(--md-on-primary-container);
+  border-color:var(--md-primary);
+}
+/* the small dot inside each toggle chip */
+.toggle-chip .chip-dot{
+  width:10px;height:10px;border-radius:50%; /* small circle */
+  background:var(--md-outline);    /* grey when off */
+  transition:background .15s;
+}
+.toggle-chip:has(input:checked) .chip-dot{
+  background:var(--md-primary);    /* blue when on */
+}
+
+/* ── SETTINGS ROW ── three sliders for key size, sensitivity, smoothing */
+#settings-row{
+  display:flex;gap:8px;width:100%;  /* row of setting groups */
+  flex-wrap:wrap;                    /* wrap on small screens */
+  background:var(--md-surface1);
+  border:1px solid var(--md-outline);
+  border-radius:var(--radius-md);
+  padding:12px 16px;
+}
+/* each label + slider + value group */
+.setting-group{
+  display:flex;align-items:center;gap:10px;
+  font-size:12px;font-weight:500;color:var(--md-on-surface-var);
+  flex:1;min-width:160px;           /* each group takes at least 160px before wrapping */
+}
+.setting-group input[type=range]{
+  flex:1;                            /* slider stretches to fill available space */
+  accent-color:var(--md-primary);   /* blue thumb and filled track */
+  height:4px;                        /* thin track */
+}
+/* the live numeric readout next to each slider (e.g. "100%") */
+.setting-val{
+  font-family:var(--font-mono);     /* monospace so numbers don't shift width */
+  font-size:12px;color:var(--md-primary); /* blue value */
+  min-width:30px;text-align:right;  /* reserve space so slider doesn't jump */
+}
+
+/* ── TIPS GRID ── six info cards at the bottom */
+#instructions{
+  width:100%;display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); /* responsive columns, min 220px each */
+  gap:8px;
+}
+/* individual tip card */
+.tip{
+  background:var(--md-surface1);
+  border:1px solid var(--md-outline);
+  border-radius:var(--radius-md);
+  padding:12px 14px;line-height:1.55;
+  font-size:12px;color:var(--md-on-surface-var);
+}
+/* the bold heading inside each tip (e.g. "Activate") */
+.tip strong{
+  color:var(--md-primary);           /* blue heading */
+  display:flex;align-items:center;gap:6px; /* row: icon + text side by side */
+  margin-bottom:4px;font-size:12px;font-weight:600;
+}
+/* the small SVG icon inside the tip heading */
+.tip-icon{
+  width:15px;height:15px;flex-shrink:0; /* fixed size, never squishes */
+  stroke:var(--md-primary);         /* icon color inherits blue from the heading */
+}
+
+/* ── UNUSED COLOR UTILITIES ── kept for potential future use */
+.g-b{color:#4285f4;} /* Google blue */
+.g-r{color:#ea4335;} /* Google red */
+.g-y{color:#fbbc04;} /* Google yellow */
+.g-g{color:#34a853;} /* Google green */
+
+/* ── SCROLLBAR STYLING ── thin custom scrollbar in webkit browsers */
+::-webkit-scrollbar{width:6px;}               /* 6px wide scrollbar track */
+::-webkit-scrollbar-track{background:transparent;} /* invisible track */
+::-webkit-scrollbar-thumb{background:var(--md-outline);border-radius:3px;} /* grey rounded thumb */
+
+</style>  <!-- end of all CSS -->
+</head>
+<body>  <!-- everything the user sees goes inside <body> -->
+<div id="app">  <!-- the centered max-800px column wrapper -->
+
+  <!-- ══════════════ HEADER ══════════════ -->
+  <div id="header">  <!-- top bar row: logo on left, theme toggle on right -->
+    <div class="brand">  <!-- logo icon + title group -->
+      <div class="brand-icon">  <!-- blue rounded-square container for the keyboard SVG -->
+        <!-- inline SVG of a keyboard icon (Material Design symbol) -->
+        <svg viewBox="0 0 24 24"><path d="M20 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 4h2v2h-2v-2zm-4-4h2v2H7V8zm0 4h2v2H7v-2zm-1 5H5v-2h1v2zm11 0H8v-2h9v2zm1-3h-2v-2h2v2zm0-4h-2V8h2v2z"/></svg>
+      </div>
+      <h1>Floating <em>Keyboard</em></h1>  <!-- "Floating" in default color, "Keyboard" in blue via <em> -->
+    </div>
+    <div class="header-actions">  <!-- right-side button group -->
+      <!-- theme toggle button; onclick calls toggleTheme() defined in JS -->
+      <button class="icon-btn" onclick="toggleTheme()" title="Toggle theme" id="theme-btn">
+        <!-- moon icon shown in light mode (switch TO dark) -->
+        <svg id="theme-icon-dark" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+        <!-- sun icon — hidden by default; shown when dark mode is active (switch TO light) -->
+        <svg id="theme-icon-light" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 0 0 0-1.41l-1.06-1.06zm1.06-12.37l-1.06 1.06a.996.996 0 0 0 0 1.41c.39.39 1.03.39 1.41 0l1.06-1.06a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0zM7.05 18.36l-1.06 1.06a.996.996 0 0 0 0 1.41c.39.39 1.03.39 1.41 0l1.06-1.06a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════ STATUS CHIP ══════════════ -->
+  <div id="status-wrap">  <!-- full-width row to center the chip -->
+    <div id="status-bar">  <!-- the pill chip — JS adds classes "active", "warn", or "clap" -->
+      <div id="status-dot"></div>  <!-- colored indicator dot; color set by the parent class -->
+      <span id="status-text">Point your webcam at your hands</span>  <!-- message text; updated by JS -->
+    </div>
+  </div>
+
+  <!-- ══════════════ CAMERA SCENE ══════════════ -->
+  <div id="scene">  <!-- the 16:10 panel that holds video + canvas + overlays -->
+    <video id="webcam" autoplay playsinline muted></video>  <!-- live camera feed; muted prevents echo -->
+    <canvas id="overlay"></canvas>  <!-- transparent canvas drawn on by JS (keyboard, skeleton, etc.) -->
+    <div id="activation-flash"></div>  <!-- blue flash element; JS briefly sets opacity:1 on activation -->
+
+    <!-- CALIBRATION OVERLAY — shown during pinch calibration, hidden otherwise -->
+    <div id="cal-overlay" class="hidden">  <!-- .hidden = display:none (see CSS) -->
+      <div id="cal-title">Calibration</div>  <!-- overlay heading -->
+      <div id="cal-instruction">Pinch fingers together, then release<br>Repeat 3 times</div>  <!-- step instruction -->
+      <div class="cal-progress">  <!-- wrapper that constrains the bar to 200px -->
+        <div id="cal-meter-wrap">  <!-- grey track -->
+          <div id="cal-meter"></div>  <!-- blue fill; JS sets its width: 0%–100% -->
+        </div>
+      </div>
+      <div id="cal-feedback"></div>  <!-- JS writes feedback here e.g. "Good — now release" -->
+    </div>
+
+    <!-- INACTIVE OVERLAY — shown when keyboard is off, hidden when keyboard is on -->
+    <div id="kb-inactive-overlay">  <!-- JS toggles .hidden class on this -->
+      <div class="gesture-card">  <!-- frosted card centering the fist hint -->
+        <div class="gesture-icon gesture-anim">  <!-- animated floating wrapper -->
+          <!-- Custom fist SVG: palm rectangle + 3 finger rectangles + thumb rectangle -->
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="20" width="28" height="18" rx="6" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>  <!-- palm -->
+            <rect x="13" y="14" width="6" height="10" rx="3" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>  <!-- index finger -->
+            <rect x="21" y="12" width="6" height="11" rx="3" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>  <!-- middle finger -->
+            <rect x="29" y="14" width="6" height="10" rx="3" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>  <!-- ring finger -->
+            <rect x="8" y="22" width="5" height="9" rx="2.5" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>  <!-- thumb -->
+          </svg>
+        </div>
+        <div class="gesture-label">Raise a closed fist to activate</div>  <!-- caption text -->
+      </div>
+    </div>
+
+    <!-- START BUTTON — visible before camera is enabled; JS hides it after click -->
+    <button id="start-btn" onclick="startCamera()">  <!-- calls startCamera() in JS -->
+      <!-- microphone/camera SVG icon inside the button -->
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15c1.66 0 2.99-1.34 2.99-3L15 6c0-1.66-1.34-3-3-3S9 4.34 9 6v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 15 6.7 12H5c0 3.42 2.72 6.23 6 6.72V22h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+      Enable Camera  <!-- button label text -->
+    </button>
+  </div>  <!-- end #scene -->
+
+  <!-- ══════════════ PINCH METERS ══════════════ -->
+  <div id="pinch-meters">  <!-- row of two meters -->
+    <div class="pmeter-wrap">  <!-- left hand card -->
+      <div class="pmeter-label">Left</div>  <!-- hand label -->
+      <div class="pmeter-bar">  <!-- grey track -->
+        <div class="pmeter-fill" id="pm-left" style="width:0%"></div>  <!-- fill; JS sets width % -->
+      </div>
+    </div>
+    <div class="pmeter-wrap">  <!-- right hand card — identical structure -->
+      <div class="pmeter-label">Right</div>
+      <div class="pmeter-bar">
+        <div class="pmeter-fill" id="pm-right" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ WORD PREDICTIONS ══════════════ -->
+  <div id="predictions">  <!-- row: label + up to 3 prediction buttons -->
+    <span id="pred-label">Suggestions</span>  <!-- static label -->
+    <!-- three prediction buttons; style="display:none" hides them until predictions arrive -->
+    <button class="pred-btn" id="pred0" onclick="insertPrediction(0)" style="display:none"></button>
+    <button class="pred-btn" id="pred1" onclick="insertPrediction(1)" style="display:none"></button>
+    <button class="pred-btn" id="pred2" onclick="insertPrediction(2)" style="display:none"></button>
+  </div>
+
+  <!-- ══════════════ OUTPUT SECTION ══════════════ -->
+  <div id="output-section">  <!-- stacked column: label row, textarea, autocorrect bar, controls -->
+    <div id="output-top">  <!-- top row: label left, char count right -->
+      <div id="output-label">Typed Text</div>  <!-- section label -->
+      <div id="char-count">0 characters</div>  <!-- JS updates this as user types -->
+    </div>
+    <!-- the main text area where all typed content accumulates -->
+    <textarea id="typed-output" placeholder="Your typed text will appear here…"></textarea>
+
+    <!-- AUTOCORRECT BAR — hidden until Claude suggests a correction -->
+    <div id="autocorrect-bar">  <!-- JS sets display:flex to reveal -->
+      <span id="ac-label">Autocorrect</span>  <!-- static label -->
+      <span id="ac-suggestion"></span>  <!-- JS writes "teh → the" here -->
+      <button class="ctrl-btn primary-btn" onclick="acceptSuggestion()">Accept</button>  <!-- apply correction -->
+      <button class="ctrl-btn" onclick="dismissSuggestion()">Dismiss</button>  <!-- ignore it -->
+    </div>
+
+    <!-- CONTROLS ROW — toggle chips + action buttons -->
+    <div id="controls">
+      <!-- each label wraps a hidden checkbox; clicking anywhere on the chip toggles it -->
+      <label class="toggle-chip"><input type="checkbox" id="ac-toggle" onchange="toggleAC(this.checked)"><div class="chip-dot"></div> Autocorrect</label>
+      <label class="toggle-chip"><input type="checkbox" id="sound-toggle" onchange="soundOn=this.checked"><div class="chip-dot"></div> Sound</label>
+      <label class="toggle-chip"><input type="checkbox" id="pred-toggle" onchange="togglePred(this.checked)"><div class="chip-dot"></div> Predictions</label>
+      <div id="controls-right">  <!-- pushed to the right with margin-left:auto -->
+        <button class="ctrl-btn" onclick="undoLast()">Undo</button>      <!-- undo last keystroke -->
+        <button class="ctrl-btn" onclick="clearAll()">Clear</button>      <!-- erase all text -->
+        <button class="ctrl-btn" onclick="copyText()">Copy</button>       <!-- copy to clipboard -->
+        <button class="ctrl-btn" onclick="exportTxt()">Export</button>    <!-- download as .txt file -->
+        <button class="ctrl-btn" onclick="startCalibration()">Calibrate</button>  <!-- start pinch calibration -->
+      </div>
+    </div>
+  </div>  <!-- end #output-section -->
+
+  <!-- ══════════════ SETTINGS SLIDERS ══════════════ -->
+  <div id="settings-row">  <!-- horizontal card with three sliders -->
+    <div class="setting-group">
+      Key Size  <!-- label text for the slider -->
+      <!-- oninput runs JS inline every time the slider moves -->
+      <input type="range" min="70" max="130" value="100" id="kb-scale"
+        oninput="kbScale=this.value/100;document.getElementById('kb-scale-val').textContent=this.value+'%'">
+      <span class="setting-val" id="kb-scale-val">100%</span>  <!-- live readout -->
+    </div>
+    <div class="setting-group">
+      Sensitivity  <!-- controls how far apart fingers must be for a pinch to register -->
+      <input type="range" min="30" max="120" value="55" id="sens-slider" oninput="updateSensitivity(this.value)">
+      <span class="setting-val" id="sens-val">55</span>
+    </div>
+    <div class="setting-group">
+      Smoothing  <!-- higher = more lag but smoother; lower = responsive but jittery -->
+      <input type="range" min="1" max="9" value="4" id="smooth-slider"
+        oninput="smoothFactor=this.value/10;document.getElementById('smooth-val').textContent=this.value">
+      <span class="setting-val" id="smooth-val">4</span>
+    </div>
+  </div>
+
+  <!-- ══════════════ TIPS GRID ══════════════ -->
+  <div id="instructions">  <!-- responsive grid of 6 tip cards -->
+    <!-- Each .tip has a <strong> (heading with icon) + plain text description -->
+    <div class="tip">
+      <strong>
+        <!-- fist/hand SVG icon for the Activate tip -->
+        <svg class="tip-icon" viewBox="0 0 20 20"><rect x="3" y="8" width="14" height="9" rx="2.5" stroke="currentColor" stroke-width="1.5" fill="none"/><rect x="5" y="5" width="3" height="5" rx="1.5" stroke="currentColor" stroke-width="1.3" fill="none"/><rect x="8.5" y="4" width="3" height="5.5" rx="1.5" stroke="currentColor" stroke-width="1.3" fill="none"/><rect x="12" y="5" width="3" height="5" rx="1.5" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>
+        Activate
+      </strong>
+      Raise a closed vertical fist toward the camera to toggle the keyboard on or off
+    </div>
+
+    <div class="tip">
+      <strong>
+        <!-- keyboard icon for the Type tip -->
+        <svg class="tip-icon" viewBox="0 0 20 20"><rect x="2" y="5" width="16" height="11" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/><rect x="5" y="8" width="2" height="2" rx=".5" fill="currentColor"/><rect x="9" y="8" width="2" height="2" rx=".5" fill="currentColor"/><rect x="13" y="8" width="2" height="2" rx=".5" fill="currentColor"/><rect x="7" y="11" width="6" height="2" rx=".5" fill="currentColor"/></svg>
+        Type
+      </strong>
+      Hover your index finger over a key, then pinch thumb and index finger to register a keystroke
+    </div>
+
+    <div class="tip">
+      <strong>
+        <!-- horizontal lines icon for Layers tip -->
+        <svg class="tip-icon" viewBox="0 0 20 20"><path d="M4 6h12M4 10h8M4 14h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Layers
+      </strong>
+      SHIFT toggles uppercase, NUM switches to numbers and symbols, ⌫ deletes the last character
+    </div>
+
+    <div class="tip">
+      <strong>
+        <!-- circle with + icon for Autocorrect tip -->
+        <svg class="tip-icon" viewBox="0 0 20 20"><path d="M5 10h10M10 5v10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        Autocorrect
+      </strong>
+      Activates on SPACE — review the inline suggestion and accept or dismiss as needed
+    </div>
+
+    <div class="tip">
+      <strong>
+        <!-- clock icon for Calibrate tip -->
+        <svg class="tip-icon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 6v4l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Calibrate
+      </strong>
+      Use the Calibrate button to set the pinch threshold to your specific hand geometry
+    </div>
+
+    <div class="tip">
+      <strong>
+        <!-- info circle icon for Settings tip -->
+        <svg class="tip-icon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 9.5v5M10 6.5v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Settings
+      </strong>
+      Adjust key size, detection sensitivity, and smoothing using the sliders below
+    </div>
+  </div>  <!-- end #instructions -->
+
+</div>  <!-- end #app -->
+
+<!-- ══════════════ MEDIAPIPE LIBRARIES ══════════════ -->
+<!-- These three scripts load Google's hand-tracking AI from a CDN (no install needed) -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>         <!-- core hand landmark model -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>  <!-- helper that feeds webcam frames to the model -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script> <!-- optional drawing helpers (we draw manually, but loaded for compatibility) -->
+
+<script>  <!-- all application logic lives here -->
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 1 — CONFIGURATION CONSTANTS
+// These are tuning knobs for how the app behaves.
+// ══════════════════════════════════════════════════════════════
+
+const MAX_HANDS = 2;  // tell MediaPipe to track at most 2 hands simultaneously
+
+let PINCH_CLOSE = 0.055;  // distance threshold (0–1 normalized) at which a pinch is "fully closed" — starts a keypress
+let PINCH_OPEN  = 0.085;  // distance at which a pinch is "fully open" — resets so the next pinch can fire
+
+// How long (ms) to wait after a fist gesture before another fist can trigger again.
+// Prevents one fist from toggling the keyboard on then immediately off.
+const FIST_COOLDOWN_MS = 1200;
+let fistCooldown = false;  // flag: true while cooldown is active
+
+// Tracks whether each hand WAS making a fist last frame.
+// We only fire on the "rising edge" (open → fist), not while held.
+let fistState = [false, false];  // index 0 = first hand, index 1 = second hand
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 2 — KEYBOARD LAYOUT DEFINITIONS
+// Three layers: lowercase, uppercase, numbers/symbols.
+// Each array is a row; each string is a key label.
+// ══════════════════════════════════════════════════════════════
+
+const LAYERS = {
+  // Standard QWERTY lowercase
+  lower:[
+    ['q','w','e','r','t','y','u','i','o','p'],  // top row
+    ['a','s','d','f','g','h','j','k','l'],       // middle row (slightly indented)
+    ['SHIFT','z','x','c','v','b','n','m','⌫'],   // bottom row: shift key + letters + backspace
+    ['NUM','SPACE','.',',','⏎']                   // spacebar row
+  ],
+  // Same layout but uppercase — shown after pressing SHIFT
+  upper:[
+    ['Q','W','E','R','T','Y','U','I','O','P'],
+    ['A','S','D','F','G','H','J','K','L'],
+    ['SHIFT','Z','X','C','V','B','N','M','⌫'],
+    ['NUM','SPACE','.',',','⏎']
+  ],
+  // Numbers and symbols layer — shown after pressing NUM
+  num:[
+    ['1','2','3','4','5','6','7','8','9','0'],
+    ['-','/',':',';','(',')','$','&','@','"'],
+    ['ABC','.',',','?','!','\'','`','_','⌫'],  // ABC returns to letters layer
+    ['ABC','SPACE','#','%','⏎']
+  ]
+};
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 3 — THEME COLOR HELPER
+// Returns a set of colors for the canvas keyboard depending on light/dark mode.
+// Called every frame so the keyboard instantly reflects theme changes.
+// ══════════════════════════════════════════════════════════════
+
+function getThemeColors() {
+  const isDark = document.body.classList.contains('dark');  // true if dark mode is active
+  return {
+    primary:        isDark ? '#8ab4f8' : '#1a73e8',  // brand blue (lighter in dark mode for contrast)
+    primaryContainer: isDark ? 'rgba(26,74,156,0.55)' : 'rgba(211,227,253,0.82)',  // pressed key bg
+    keyBg:          isDark ? 'rgba(37,37,53,0.85)' : 'rgba(255,255,255,0.88)',     // normal key background
+    keyBgSpecial:   isDark ? 'rgba(44,44,62,0.88)' : 'rgba(232,234,237,0.9)',      // special key (SHIFT, SPACE…) background
+    keyHover:       isDark ? 'rgba(138,180,248,0.2)' : 'rgba(26,115,232,0.12)',    // hovered key tint
+    keyActive:      isDark ? 'rgba(138,180,248,0.38)' : 'rgba(26,115,232,0.32)',   // pinched key tint
+    keyStroke:      isDark ? 'rgba(95,99,104,0.6)' : 'rgba(218,220,224,0.9)',      // key border color
+    keyStrokeHover: isDark ? 'rgba(138,180,248,0.7)' : 'rgba(26,115,232,0.6)',     // key border when hovered
+    keyText:        isDark ? '#9aa0a6' : '#5f6368',   // normal key label color
+    keyTextHover:   isDark ? '#e8eaed' : '#202124',   // key label when hovered (darker = more readable)
+    keyTextActive:  isDark ? '#fff' : '#fff',          // key label when pinched (always white)
+    capsBg:         isDark ? 'rgba(138,180,248,0.25)' : 'rgba(26,115,232,0.18)',  // SHIFT key tint when caps is on
+    skeleton:       isDark ? 'rgba(138,180,248,0.3)' : 'rgba(26,115,232,0.28)',   // hand bone lines
+    tipColor:       isDark ? '#8ab4f8' : '#1a73e8',  // not currently used but available
+    tipHint1: '#34a853',  // index fingertip dot color (Google green)
+    tipHint2: '#ea4335',  // thumb tip dot color (Google red)
+  };
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 4 — APPLICATION STATE VARIABLES
+// Everything that can change at runtime lives here.
+// ══════════════════════════════════════════════════════════════
+
+let canvas, ctx, video, hands, mpCamera;  // DOM/MediaPipe references; set when camera starts
+
+let kbLayout    = [];              // array of key objects {label, x, y, w, h, special}; rebuilt each frame
+let pinchState  = [{open:true},{open:true}]; // tracks whether each hand's pinch is currently open
+let smoothPos   = [{x:0,y:0},{x:0,y:0}];    // smoothed (x,y) of each index fingertip
+
+let lastTyped   = null;            // stores {key, time} of the most recent keystroke (used for visual flash)
+let started     = false;           // becomes true once startCamera() runs so it can't run twice
+
+let kbActive    = false;           // is the floating keyboard currently visible and interactive?
+let layer       = 'lower';         // current keyboard layer: 'lower', 'upper', or 'num'
+let capsLock    = false;           // true when caps lock is on (shift pressed twice)
+let kbScale     = 1.0;             // key size multiplier; changed by the Key Size slider
+let smoothFactor= 0.4;             // 0–1 blend factor for position smoothing (higher = more responsive, more jittery)
+let soundOn     = false;           // whether click sound is enabled
+let acEnabled   = false;           // whether autocorrect is enabled
+let predEnabled = false;           // whether word predictions are enabled
+let acSuggestion= null;            // current autocorrect suggestion {original, corrected} or null
+let currentWord = '';              // letters typed since last space/punctuation — sent to autocorrect
+let predictions = [];              // current word prediction array (up to 3 strings)
+let undoStack   = [];              // stores previous textarea values for undo
+
+let calActive   = false;           // true while calibration is in progress
+let calSamples  = [];              // raw pinch distances recorded during calibration
+let calPhase    = 'idle';          // calibration step: 'idle' → 'pinching' → 'idle' (repeats 3×)
+let calCount    = 0;               // how many pinch cycles have completed (target: 3)
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 5 — AUDIO
+// Creates a short 880Hz click using the Web Audio API.
+// ══════════════════════════════════════════════════════════════
+
+let audioCtx;  // AudioContext is expensive to create, so we create it once and reuse it
+
+function playClick() {
+  if (!soundOn) return;  // bail out immediately if sound is disabled
+  // Create an AudioContext on first call (browsers require user interaction before audio can start)
+  if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  const osc = audioCtx.createOscillator();  // generates a sine wave at a given frequency
+  const gain= audioCtx.createGain();        // controls volume over time
+  osc.connect(gain);                         // route: oscillator → gain → speakers
+  gain.connect(audioCtx.destination);
+  osc.frequency.value = 880;                 // 880 Hz = A5 note (bright, clicky)
+  gain.gain.setValueAtTime(0.06, audioCtx.currentTime);  // start at volume 0.06 (quiet)
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.06);  // fade to near-silence in 60ms
+  osc.start();                               // start generating sound
+  osc.stop(audioCtx.currentTime + 0.06);    // automatically stop after 60ms
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 6 — SENSITIVITY
+// Called by the Sensitivity slider's oninput handler.
+// ══════════════════════════════════════════════════════════════
+
+function updateSensitivity(v) {
+  document.getElementById('sens-val').textContent = v;  // update the live readout label
+  PINCH_CLOSE = v / 1000;          // convert slider value (30–120) to the 0.03–0.12 range used for distance
+  PINCH_OPEN  = PINCH_CLOSE * 1.55; // open threshold is always 55% wider than close threshold
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 7 — KEYBOARD LAYOUT BUILDER
+// Converts the LAYERS arrays into pixel-space key rectangles.
+// Called every frame (because canvas size can change on resize).
+// ══════════════════════════════════════════════════════════════
+
+function buildLayout(W, H) {
+  kbLayout = [];  // clear the previous layout before rebuilding
+
+  const rows      = LAYERS[layer];          // get the rows for the current layer (lower/upper/num)
+  const baseStartY= H * 0.30;              // keyboard starts 30% down the canvas
+  const baseRowH  = H * 0.145;            // each row is 14.5% of canvas height
+  // adjust vertical position so keyboard stays centered when kbScale changes
+  const startY    = baseStartY + (H * baseRowH * (1 - kbScale)) / 2;
+  const rowH      = baseRowH * kbScale;   // actual row height after applying scale
+  const padX      = W * 0.025;            // 2.5% horizontal padding on each side
+  const rowW      = W - padX * 2;         // usable width between the paddings
+
+  rows.forEach((row, ri) => {  // ri = row index (0=top, 3=bottom)
+
+    if (ri === rows.length - 1) {
+      // ── BOTTOM ROW (spacebar row) — custom widths for each key ──
+      const specs = layer === 'num'
+        ? [{l:'ABC',w:.15},{l:'SPACE',w:.38},{l:'#',w:.1},{l:'%',w:.1},{l:'⏎',w:.2}]   // num layer bottom
+        : [{l:'NUM',w:.12},{l:'SPACE',w:.45},{l:'.',w:.1},{l:',',w:.1},{l:'⏎',w:.18}]; // letter layers bottom
+      // w is the fraction of the total row width each key should take
+      let x = padX;  // start drawing from the left padding
+      specs.forEach(s => {
+        const w = rowW * s.w - 4;  // -4 creates a small gap between keys
+        kbLayout.push({label:s.l, x, y:startY+ri*rowH, w, h:rowH-5, special:true});  // special=true for styling
+        x += rowW * s.w;  // advance x by the key's fractional width
+      });
+
+    } else if (ri === 2) {
+      // ── THIRD ROW — has wide SHIFT/ABC on left and ⌫ on right ──
+      const midKeys = row.slice(1, -1);   // extract the letter keys, excluding first (SHIFT) and last (⌫)
+      const sideW   = rowW * 0.13 * kbScale;  // SHIFT and ⌫ are 13% of row width, scaled
+      const midW    = (rowW - sideW * 2) / midKeys.length - 4;  // remaining width split equally among letters
+      // push the left special key (SHIFT or ABC)
+      kbLayout.push({label:row[0], x:padX, y:startY+ri*rowH, w:sideW-4, h:rowH-5, special:true});
+      // push the letter keys
+      midKeys.forEach((label, ki) => {
+        kbLayout.push({label, x:padX+sideW+ki*(midW+4), y:startY+ri*rowH, w:midW, h:rowH-5});
+      });
+      // push the right special key (⌫)
+      kbLayout.push({label:'⌫', x:padX+sideW+midKeys.length*(midW+4), y:startY+ri*rowH, w:sideW-4, h:rowH-5, special:true});
+
+    } else {
+      // ── ROWS 0 AND 1 — uniform key widths ──
+      const kw     = (rowW / row.length) - 4;  // equal width for all keys minus the gap
+      const offset = ri === 1 ? kw * 0.5 : 0;  // row 1 (ASDF…) is nudged right by half a key for aesthetics
+      row.forEach((label, ki) => {
+        kbLayout.push({label, x:padX+offset+ki*(kw+4), y:startY+ri*rowH, w:kw, h:rowH-5});
+      });
+    }
+  });
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 8 — DRAW KEYBOARD
+// Renders all key rectangles + labels onto the canvas.
+// Called every frame while the keyboard is active.
+// ══════════════════════════════════════════════════════════════
+
+function drawKeyboard(activeKeys, pinchedKeys) {
+  const c = getThemeColors();  // get colors for current light/dark mode
+
+  kbLayout.forEach(k => {  // draw every key in the layout
+    const isHovered = activeKeys.some(t => t && t.label === k.label);  // is a fingertip hovering this key?
+    const isPinched = pinchedKeys.has(k.label);  // is this key being actively pressed?
+    const isShift   = k.label === 'SHIFT';       // is this the SHIFT key?
+    const isCaps    = isShift && (layer === 'upper' || capsLock);  // is caps lock currently on?
+
+    ctx.save();          // save canvas state so our settings don't bleed into the next key
+    ctx.globalAlpha = 0.92;  // slight transparency on all keys for depth
+
+    // ── Determine fill color, border color, and border width based on key state ──
+    let fillC, strokeC, lw;
+    if (isPinched) {
+      fillC = c.keyActive; strokeC = c.primary; lw = 2.5;  // pressed: blue tint + thick blue border
+    } else if (isCaps) {
+      fillC = c.capsBg; strokeC = c.primary; lw = 2;       // caps active: soft blue + normal blue border
+    } else if (isHovered) {
+      fillC = c.keyHover; strokeC = c.keyStrokeHover; lw = 1.8;  // finger over key: light tint
+    } else if (k.special) {
+      fillC = c.keyBgSpecial; strokeC = c.keyStroke; lw = 1;  // special keys: slightly darker
+    } else {
+      fillC = c.keyBg; strokeC = c.keyStroke; lw = 1;  // normal key: white/dark background
+    }
+
+    // ── Draw the key rectangle ──
+    if (!isPinched) {
+      ctx.shadowColor = 'rgba(0,0,0,0.12)';  // soft drop shadow for depth
+      ctx.shadowBlur  = 4;
+      ctx.shadowOffsetY = 1;
+    }
+    ctx.fillStyle = fillC; ctx.strokeStyle = strokeC; ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.roundRect(k.x, k.y, k.w, k.h, 6);  // draw rounded rectangle at the key's position and size
+    ctx.fill();    // fill the background
+    ctx.stroke();  // draw the border
+    // reset shadow so it doesn't affect the text
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+    // ── Draw the key label ──
+    ctx.globalAlpha = 1;  // labels are fully opaque
+    // special keys (SHIFT, SPACE…) use a font size relative to key width; letter keys use a larger fraction
+    const fsize = k.special ? Math.min(k.w*0.14, 12) : Math.min(k.w*0.46, 14);
+    ctx.font = `${isPinched||isHovered ? 600 : 400} ${fsize}px 'Google Sans','Roboto',sans-serif`;
+    ctx.fillStyle = isPinched  ? c.keyTextActive   // white when pressed
+      : isHovered              ? c.keyTextHover    // dark/bright when hovered
+      : isCaps                 ? c.primary         // blue for the active SHIFT key
+      : k.special              ? (document.body.classList.contains('dark')?'#9aa0a6':'#5f6368')  // grey for other specials
+      : c.keyText;             // default key text color
+    ctx.textAlign='center'; ctx.textBaseline='middle';  // center text within the key rectangle
+    ctx.fillText(k.label, k.x+k.w/2, k.y+k.h/2);  // draw the label at the key's center
+
+    ctx.restore();  // restore canvas state for the next key
+  });
+
+  // ── Layer indicator in top-right corner ──
+  if (layer==='upper'||capsLock) {
+    ctx.save();
+    ctx.fillStyle='rgba(26,115,232,0.85)';  // blue label
+    ctx.font='600 10px Google Sans,sans-serif';
+    ctx.fillText('CAPS', canvas.width-48, 16);  // top-right corner
+    ctx.restore();
+  }
+  if (layer==='num') {
+    ctx.save();
+    ctx.fillStyle='rgba(26,115,232,0.85)';
+    ctx.font='600 10px Google Sans,sans-serif';
+    ctx.fillText('123', canvas.width-44, 16);  // same corner for number layer
+    ctx.restore();
+  }
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 9 — HIT TEST
+// Given a canvas pixel position (px, py), returns the key
+// that contains that point, or null if no key is there.
+// ══════════════════════════════════════════════════════════════
+
+function hitTest(px, py) {
+  for (const k of kbLayout) {  // check every key in order
+    // basic axis-aligned bounding box check
+    if (px>=k.x && px<=k.x+k.w && py>=k.y && py<=k.y+k.h) return k;  // point is inside this key
+  }
+  return null;  // no key found at this position
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 10 — FIRE KEY
+// Called when a pinch is detected while hovering a key.
+// Updates the text area based on which key was pressed.
+// ══════════════════════════════════════════════════════════════
+
+function fireKey(key) {
+  const out = document.getElementById('typed-output');  // the textarea element
+  const prev= out.value;  // save current text before modification (for undo)
+
+  // ── Special keys that change layer but don't add text ──
+  if (key.label==='SHIFT') {
+    if (layer==='num') return;  // SHIFT does nothing in num layer
+    if (capsLock && layer==='upper') { capsLock=false; layer='lower'; }  // third press: turn caps off
+    else if (layer==='upper') { capsLock=true; }  // second press: turn caps lock on
+    else { layer='upper'; }                        // first press: go to uppercase
+    return;  // don't push to undo stack for layer changes
+  }
+  if (key.label==='NUM') { layer=layer==='num'?'lower':'num'; return; }  // toggle num layer
+  if (key.label==='ABC') { layer='lower'; return; }  // return to letters from num layer
+
+  // ── Text-modifying keys — save state to undo stack before changing ──
+  undoStack.push(prev);             // save current text
+  if (undoStack.length>80) undoStack.shift();  // keep undo history at max 80 entries
+
+  if (key.label==='SPACE') {
+    if (acEnabled&&currentWord.length>1) runAutocorrect(currentWord, out);  // check spelling before space
+    if (predEnabled&&currentWord.length>0) fetchPredictions(out.value.trim());  // get next-word suggestions
+    out.value+=' ';                // append a space
+    currentWord='';                // reset the current word tracker
+    if (!capsLock&&layer==='upper') layer='lower';  // auto-switch back to lowercase after space (if not caps locked)
+
+  } else if (key.label==='⌫') {
+    out.value=out.value.slice(0,-1);  // remove the last character
+    if (currentWord.length>0) currentWord=currentWord.slice(0,-1);  // also remove from word tracker
+
+  } else if (key.label==='⏎') {
+    if (acEnabled&&currentWord.length>1) runAutocorrect(currentWord, out);  // autocorrect before newline
+    out.value+='\n'; currentWord='';  // append newline, reset word
+
+  } else if (key.label==='.') {
+    out.value+='.'; currentWord='';  // period ends the current word
+    if (!capsLock&&layer==='upper') layer='lower';  // auto-lowercase after period
+
+  } else if (key.label===',') {
+    out.value+=','; currentWord='';  // comma also ends the word
+
+  } else {
+    out.value+=key.label;  // append the character to the text area
+    if (/[a-zA-Z]/.test(key.label)) currentWord+=key.label;  // only add letters to the word tracker
+    else currentWord='';  // numbers/symbols reset the word
+  }
+
+  updateCharCount();            // update "N characters" label
+  out.scrollTop=out.scrollHeight;  // scroll text area to the bottom so new text is visible
+  lastTyped={key,time:performance.now()};  // record what was typed and when (for visual flash)
+  playClick();                  // play the sound if enabled
+  saveToStorage();              // persist text to localStorage
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 11 — FIST DETECTION
+// Analyzes hand landmarks to determine if the hand is a fist.
+// A "fist" requires:
+//   1. All four fingertips curled (tip y > knuckle y in MediaPipe coords)
+//   2. Thumb approximately tucked (close in y to the middle knuckle)
+//   3. Wrist below the knuckles (so we know the hand is upright, not sideways)
+// ══════════════════════════════════════════════════════════════
+
+function isFist(lm) {
+  // Pairs of [fingertip index, base knuckle index] for all four fingers
+  const pairs = [[8,5],[12,9],[16,13],[20,17]];
+  // In MediaPipe, y increases downward. If tip.y > knuckle.y, the finger is pointing down = curled.
+  const allCurled = pairs.every(([tip,mcp]) => lm[tip].y > lm[mcp].y);
+  // Thumb is tucked if it's close vertically to the middle knuckle (lm[9])
+  const thumbTucked = Math.abs(lm[4].y - lm[9].y) < 0.2;
+  // The wrist (lm[0]) should be below the middle knuckle (lm[9]) meaning the hand points upward
+  const isVertical = lm[0].y > lm[9].y;
+  return allCurled && thumbTucked && isVertical;  // all three conditions must be true
+}
+
+function handleFist(lms) {
+  if (fistCooldown) return;  // ignore if still in the cooldown window after last trigger
+  lms.forEach((lm, hi) => {  // check each detected hand
+    const fist = isFist(lm);  // is this hand currently a fist?
+    if (fist && !fistState[hi]) {
+      // Rising edge: hand just became a fist (was open last frame)
+      fistState[hi] = true;   // mark as fist for next frame
+      triggerActivation();     // toggle the keyboard
+    } else if (!fist) {
+      fistState[hi] = false;  // hand is open — reset so next fist can trigger
+    }
+  });
+  // For hands that disappeared from the frame, reset their state
+  for (let i = lms.length; i < 2; i++) fistState[i] = false;
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 12 — ACTIVATION
+// Toggles the keyboard on or off and handles all the side effects.
+// ══════════════════════════════════════════════════════════════
+
+function triggerActivation() {
+  if (fistCooldown) return;         // double-check cooldown (may have been called from multiple hands)
+  fistCooldown = true;              // start the cooldown period
+  setTimeout(() => { fistCooldown=false; }, FIST_COOLDOWN_MS);  // reset cooldown after 1.2 seconds
+
+  kbActive = !kbActive;             // flip the keyboard active state (on→off or off→on)
+  pinchState = [{open:true},{open:true}];  // reset pinch state so we don't fire a key immediately after activating
+
+  // Show or hide the "raise a fist to activate" overlay
+  document.getElementById('kb-inactive-overlay').classList.toggle('hidden', kbActive);
+  // kbActive=true → add .hidden (hide overlay); kbActive=false → remove .hidden (show overlay)
+
+  // Play the blue flash animation
+  const fl = document.getElementById('activation-flash');
+  fl.style.opacity='1';                        // flash visible
+  setTimeout(()=>fl.style.opacity='0', 200);  // fade out after 200ms
+
+  // Update the status chip
+  setStatus(
+    kbActive ? 'Keyboard active — make a fist to deactivate'
+             : 'Keyboard inactive — make a fist to activate',
+    kbActive ? 'clap' : 'warn'  // 'clap' = bright blue; 'warn' = soft blue
+  );
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 13 — CALIBRATION
+// Measures the user's actual closed-pinch distance 3 times and
+// sets PINCH_CLOSE/PINCH_OPEN to values tuned for their hand.
+// ══════════════════════════════════════════════════════════════
+
+function startCalibration() {
+  calActive=true; calSamples=[]; calCount=0; calPhase='idle';  // reset all calibration state
+  document.getElementById('cal-overlay').classList.remove('hidden');  // show the overlay
+  document.getElementById('cal-feedback').textContent='';            // clear previous feedback
+  document.getElementById('cal-meter').style.width='0%';             // reset the progress bar
+}
+
+function processCalibration(lms) {
+  if (!calActive||lms.length===0) return;  // only run during active calibration with a visible hand
+  const lm=lms[0];  // use the first detected hand
+  const dx=lm[8].x-lm[4].x, dy=lm[8].y-lm[4].y;  // vector from thumb tip to index tip
+  const dist=Math.sqrt(dx*dx+dy*dy);  // Euclidean distance between thumb and index finger
+  // Map distance to a 0–1 progress value (0 = fingers far apart, 1 = fully pinched)
+  const pct=Math.max(0,Math.min(1,(0.2-dist)/0.18));
+  document.getElementById('cal-meter').style.width=(pct*100)+'%';  // update the progress bar
+
+  if (calPhase==='idle' && dist<0.04) {
+    // Fingers just came close enough to count as a pinch
+    calSamples.push(dist);  // record this pinch distance
+    calPhase='pinching';    // transition to waiting-for-release phase
+    document.getElementById('cal-feedback').textContent='Good — now release';
+
+  } else if (calPhase==='pinching' && dist>0.12) {
+    // Fingers have opened back up after a pinch
+    calCount++;            // count this completed cycle
+    calPhase='idle';       // go back to waiting for the next pinch
+    document.getElementById('cal-feedback').textContent=`${calCount}/3 done`;
+
+    if (calCount>=3) {
+      // Three cycles recorded — calculate the thresholds from the average
+      const avg=calSamples.reduce((a,b)=>a+b,0)/calSamples.length;  // average of the 3 pinch distances
+      PINCH_CLOSE=avg*1.6;   // set close threshold a bit above the minimum measured distance
+      PINCH_OPEN=avg*2.5;    // set open threshold well above the close threshold
+      const sv=Math.round(PINCH_CLOSE*1000);  // convert to the 30–120 range used by the slider
+      document.getElementById('sens-slider').value=sv;    // sync slider position
+      document.getElementById('sens-val').textContent=sv; // sync slider readout
+      calActive=false;  // stop calibration
+      document.getElementById('cal-overlay').classList.add('hidden');  // hide the overlay
+    }
+  }
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 14 — AUTOCORRECT
+// Sends the last typed word to the Claude API for spell-checking.
+// Displays a suggestion bar if a correction is found.
+// ══════════════════════════════════════════════════════════════
+
+function toggleAC(on) { acEnabled=on; if(!on) dismissSuggestion(); }  // enable/disable; hide bar if turning off
+
+async function runAutocorrect(word, out) {
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'  // needed to call the API directly from a browser
+      },
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',  // the Claude model to use
+        max_tokens:20,                      // we only need one word back — 20 tokens is plenty
+        system:'Autocorrect engine. Reply ONLY with the corrected single word, or the exact same word if already correct. No punctuation, no explanation.',
+        messages:[{role:'user',content:word}]  // send the potentially misspelled word
+      })
+    });
+    const d=await res.json();  // parse the JSON response
+    const corrected=d.content&&d.content[0]&&d.content[0].text.trim();  // extract the text safely
+    if (corrected && corrected.toLowerCase()!==word.toLowerCase()) {
+      // A different word came back — it's a genuine correction
+      acSuggestion={original:word,corrected};  // save for accept/dismiss
+      document.getElementById('ac-suggestion').textContent=`${word} → ${corrected}`;  // display it
+      document.getElementById('autocorrect-bar').style.display='flex';  // show the bar
+    }
+  } catch(e){}  // silently fail if the network request errors
+}
+
+function acceptSuggestion() {
+  if (!acSuggestion) return;  // nothing to accept
+  const out=document.getElementById('typed-output');
+  const val=out.value, orig=acSuggestion.original, corr=acSuggestion.corrected;
+  const idx=val.lastIndexOf(orig+' ');  // find the last occurrence of "originalword " (with trailing space)
+  if (idx>=0) out.value=val.slice(0,idx)+corr+' '+val.slice(idx+orig.length+1);  // splice in the correction
+  dismissSuggestion(); updateCharCount();  // hide the bar and update character count
+}
+
+function dismissSuggestion() {
+  acSuggestion=null;  // clear the stored suggestion
+  document.getElementById('autocorrect-bar').style.display='none';  // hide the bar
+  document.getElementById('ac-suggestion').textContent='';          // clear the text
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 15 — WORD PREDICTIONS
+// Asks Claude for the 3 most likely next words based on context.
+// Shows them as tappable buttons above the output area.
+// ══════════════════════════════════════════════════════════════
+
+function togglePred(on) { predEnabled=on; if(!on) clearPredictions(); }  // enable/disable predictions
+
+async function fetchPredictions(context) {
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',max_tokens:30,  // 3 words × ~10 tokens max
+        system:'Word prediction. Given text, reply with ONLY 3 likely next words separated by | characters. Example: the|a|this. No explanation.',
+        messages:[{role:'user',content:context||'start'}]  // send the full typed text so far
+      })
+    });
+    const d=await res.json();
+    const txt=d.content&&d.content[0]&&d.content[0].text.trim();
+    if (txt) {
+      predictions=txt.split('|').map(w=>w.trim()).filter(Boolean).slice(0,3);  // parse "the|a|this" → ['the','a','this']
+      showPredictions();  // display the buttons
+    }
+  } catch(e){}
+}
+
+function showPredictions() {
+  predictions.forEach((w,i)=>{
+    const btn=document.getElementById('pred'+i);  // get pred0, pred1, pred2
+    btn.textContent=w;          // set the button label
+    btn.style.display='block';  // make it visible
+  });
+}
+
+function clearPredictions() {
+  [0,1,2].forEach(i=>{document.getElementById('pred'+i).style.display='none';});  // hide all three buttons
+  predictions=[];  // clear the stored predictions
+}
+
+function insertPrediction(i) {
+  const w=predictions[i]; if(!w) return;  // bail if somehow the prediction is gone
+  const out=document.getElementById('typed-output');
+  out.value+=w+' ';   // insert the word plus a space
+  currentWord='';      // reset word tracker
+  updateCharCount(); saveToStorage();
+  if (predEnabled) fetchPredictions(out.value.trim());  // immediately fetch the next batch of predictions
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 16 — UTILITY FUNCTIONS
+// Small helpers for the control buttons and UI upkeep.
+// ══════════════════════════════════════════════════════════════
+
+// Update the status chip (text + color class)
+function setStatus(text, cls) {
+  document.getElementById('status-text').textContent=text;  // set the message
+  document.getElementById('status-bar').className=cls||'';  // set/remove the color class
+}
+
+// Undo: restore the previous textarea value from the stack
+function undoLast() {
+  if (!undoStack.length) return;  // nothing to undo
+  document.getElementById('typed-output').value=undoStack.pop();  // pop and restore
+  updateCharCount();
+}
+
+// Clear all text (but save current state to undo stack first)
+function clearAll() {
+  undoStack.push(document.getElementById('typed-output').value);  // save before clearing
+  document.getElementById('typed-output').value='';
+  currentWord=''; clearPredictions(); updateCharCount(); saveToStorage();
+}
+
+// Copy the current text to the system clipboard
+function copyText() {
+  const t=document.getElementById('typed-output').value;
+  if (t) navigator.clipboard.writeText(t).catch(()=>{});  // silently fail if clipboard is blocked
+}
+
+// Download the current text as a .txt file
+function exportTxt() {
+  const t=document.getElementById('typed-output').value;
+  const a=document.createElement('a');  // create a temporary invisible link element
+  a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(t);  // encode text as a data URL
+  a.download='floating-keyboard-'+Date.now()+'.txt';  // filename with a timestamp
+  a.click();  // programmatically click the link to trigger the download
+}
+
+// Update the "N characters" label below the textarea
+function updateCharCount() {
+  const v=document.getElementById('typed-output').value;
+  document.getElementById('char-count').textContent=v.length+' character'+(v.length!==1?'s':'');
+  // adds plural 's' unless exactly 1 character
+}
+
+// Save textarea content to localStorage so it persists after page refresh
+function saveToStorage() {
+  try { localStorage.setItem('fk_text',document.getElementById('typed-output').value); } catch(e){}
+  // wrapped in try/catch because localStorage may be blocked in private browsing
+}
+
+// Load previously saved text from localStorage on page load
+function loadFromStorage() {
+  try {
+    const t=localStorage.getItem('fk_text');  // returns null if nothing was saved
+    if(t){document.getElementById('typed-output').value=t;updateCharCount();}
+  } catch(e){}
+}
+
+// Toggle light/dark mode by adding/removing class="dark" on <body>
+function toggleTheme() {
+  document.body.classList.toggle('dark');  // adds if absent, removes if present
+  const isDark = document.body.classList.contains('dark');
+  document.getElementById('theme-icon-dark').style.display = isDark ? 'none' : 'block';   // show moon in light mode
+  document.getElementById('theme-icon-light').style.display = isDark ? 'block' : 'none';  // show sun in dark mode
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 17 — MEDIAPIPE RESULTS HANDLER
+// Called by the MediaPipe library every frame (≈30fps) with the
+// latest hand landmark data. This is the main "game loop".
+// ══════════════════════════════════════════════════════════════
+
+function onResults(results) {
+  if (!canvas||!ctx) return;  // skip if canvas isn't ready yet
+  const W=canvas.width, H=canvas.height;  // current canvas pixel dimensions
+  ctx.clearRect(0,0,W,H);  // wipe the canvas clean before redrawing
+  buildLayout(W,H);         // recalculate key positions (needed if canvas resized)
+
+  const lms=results.multiHandLandmarks||[];  // array of detected hands; each is an array of 21 landmark points
+  const c=getThemeColors();  // get current theme colors once (used in multiple places below)
+
+  handleFist(lms);         // check for fist gesture → toggle keyboard on/off
+  processCalibration(lms); // if calibration is active, capture pinch samples
+
+  const pinchedKeys=new Set();  // which key labels are being actively pressed this frame
+
+  // ── SMOOTH FINGERTIP POSITIONS ──
+  // Raw MediaPipe positions jump frame to frame. We blend with the previous position
+  // (exponential moving average) to make the cursor feel smooth.
+  const tips=lms.map((lm,hi)=>{
+    const raw={x:(1-lm[8].x)*W, y:lm[8].y*H};  // lm[8] is the index fingertip; (1-x) mirrors horizontally
+    // blend: new = old*(1-factor) + new*factor; higher factor = more responsive but jittery
+    smoothPos[hi].x=smoothPos[hi].x*(1-smoothFactor)+raw.x*smoothFactor;
+    smoothPos[hi].y=smoothPos[hi].y*(1-smoothFactor)+raw.y*smoothFactor;
+    return {x:smoothPos[hi].x, y:smoothPos[hi].y};  // return the smoothed position
+  });
+
+  const activeKeys=tips.map(t=>hitTest(t.x,t.y));  // which key (if any) is each fingertip hovering over?
+
+  if (kbActive) {
+    // ── PINCH DETECTION AND TYPING ──
+    lms.forEach((lm,hi)=>{
+      const idx=lm[8],thb=lm[4];  // index fingertip and thumb tip landmarks
+      const dx=idx.x-thb.x, dy=idx.y-thb.y;  // vector between them
+      const dist=Math.sqrt(dx*dx+dy*dy);        // Euclidean distance (0=touching, ~0.3=far apart)
+      // Map dist to a 0–1 "pinch closeness" value
+      const pct=Math.max(0,Math.min(1,(PINCH_OPEN-dist)/(PINCH_OPEN-PINCH_CLOSE)));
+
+      // Update the pinch meter UI
+      const pmId=hi===0?'pm-left':'pm-right';
+      const pm=document.getElementById(pmId);
+      pm.style.width=(pct*100)+'%';  // fill width as percentage
+      pm.className='pmeter-fill'+(dist<PINCH_CLOSE?' pinched':pct>0.5?' close':'');  // color class
+
+      if (dist<PINCH_CLOSE) {
+        // ── PINCH CLOSED — fire a key ──
+        if (pinchState[hi]&&pinchState[hi].open) {
+          pinchState[hi].open=false;  // mark as closed so we don't fire again until the hand opens
+          const key=activeKeys[hi];
+          if (key) { fireKey(key); pinchedKeys.add(key.label); }  // press the hovered key
+        }
+        if (activeKeys[hi]) pinchedKeys.add(activeKeys[hi].label);  // keep it highlighted
+
+      } else if (dist>PINCH_OPEN) {
+        // ── PINCH OPENED — reset so the next pinch can fire ──
+        if (pinchState[hi]) pinchState[hi].open=true;
+      }
+    });
+
+    // Reset meters for absent hands (if a hand disappears from frame)
+    if (lms.length===0) { document.getElementById('pm-left').style.width='0%'; document.getElementById('pm-right').style.width='0%'; }
+    if (lms.length<2)    { document.getElementById('pm-right').style.width='0%'; }
+
+    drawKeyboard(activeKeys.filter(Boolean), pinchedKeys);  // draw the keyboard with current hover/press state
+  }
+
+  // ── KEY PRESS FLASH ──
+  // For 160ms after a key is typed, draw an extra blue highlight over it
+  const now=performance.now();  // current timestamp in ms
+  if (lastTyped&&(now-lastTyped.time)<160&&kbActive) {
+    const k=lastTyped.key;
+    ctx.save(); ctx.globalAlpha=0.45;
+    ctx.fillStyle=c.primary;  // blue flash
+    ctx.beginPath(); ctx.roundRect(k.x,k.y,k.w,k.h,6); ctx.fill(); ctx.restore();
+  }
+
+  // ── HAND SKELETON ──
+  // Draw lines between hand landmarks (bones) and dots on each landmark (joints)
+  lms.forEach((lm,hi)=>{
+    // Pairs of landmark indices that form the finger bones
+    const conns=[[0,1],[1,2],[2,3],[3,4],       // thumb
+                 [5,6],[6,7],[7,8],              // index finger
+                 [9,10],[10,11],[11,12],          // middle finger
+                 [13,14],[14,15],[15,16],         // ring finger
+                 [17,18],[18,19],[19,20],         // pinky
+                 [0,5],[5,9],[9,13],[13,17],[0,17]];  // palm connections
+    conns.forEach(([a,b])=>{
+      ctx.beginPath();
+      ctx.moveTo((1-lm[a].x)*W, lm[a].y*H);  // (1-x) mirrors to match the mirrored video
+      ctx.lineTo((1-lm[b].x)*W, lm[b].y*H);
+      ctx.strokeStyle=c.skeleton; ctx.lineWidth=1.5; ctx.stroke();  // thin blue bone line
+    });
+    lm.forEach((pt,i)=>{
+      ctx.beginPath();
+      const r=i===8||i===4 ? 8 : 4;  // index tip (8) and thumb tip (4) get bigger dots
+      ctx.arc((1-pt.x)*W, pt.y*H, r, 0, Math.PI*2);  // circle at each landmark
+      ctx.fillStyle = i===8 ? c.tipHint1   // index = green
+                    : i===4 ? c.tipHint2   // thumb = red
+                    : c.primary;           // all others = blue
+      ctx.globalAlpha = i===8||i===4 ? 1 : 0.65;  // key tips fully opaque, others slightly transparent
+      ctx.fill();
+      ctx.globalAlpha=1;  // reset opacity for next iteration
+    });
+
+    // ── FIST INDICATOR ──
+    // When a fist is detected, draw a glowing circle around the wrist and a "FIST" label
+    if (isFist(lm)) {
+      const wx=(1-lm[0].x)*W, wy=lm[0].y*H;  // wrist position
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(wx, wy, 26, 0, Math.PI*2);          // circle around the wrist
+      ctx.fillStyle='rgba(26,115,232,0.22)';       // blue fill glow
+      ctx.fill();
+      ctx.strokeStyle=c.primary; ctx.lineWidth=2; ctx.stroke();  // blue ring
+      ctx.fillStyle=c.primary; ctx.font='600 11px Google Sans,sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='top';
+      ctx.fillText('FIST', wx, wy+28);  // label appears just below the wrist circle
+      ctx.restore();
+    }
+  });
+
+  // ── STATUS MESSAGE ──
+  // Update the chip at the top of the page with context-appropriate feedback
+  if (!kbActive) {
+    if (lms.length<1) setStatus('Show your hand and raise a closed fist to activate','warn');
+    // (if keyboard is off but hands ARE visible, status stays as set by triggerActivation)
+  } else {
+    const anyActive=activeKeys.some(Boolean);  // is any fingertip over a key?
+    if (!lms.length) setStatus('No hands detected — show your hands to the camera','warn');
+    else if (anyActive) setStatus('Hovering: '+activeKeys.filter(Boolean).map(k=>k.label).join(' & ')+' — pinch to type','active');
+    else setStatus(lms.length+' hand'+(lms.length>1?'s':'')+' detected — point at a key','active');
+  }
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 18 — START CAMERA
+// Initializes the webcam and the MediaPipe hand tracking pipeline.
+// ══════════════════════════════════════════════════════════════
+
+async function startCamera() {
+  if (started) return;  // prevent running twice
+  started=true;         // set the guard flag
+
+  document.getElementById('start-btn').style.display='none';  // hide the Enable Camera button
+
+  // Grab references to DOM elements we'll use throughout
+  canvas=document.getElementById('overlay');   // the drawing canvas
+  ctx=canvas.getContext('2d');                  // 2D drawing context
+  video=document.getElementById('webcam');      // the video element
+
+  const scene=document.getElementById('scene');
+  // ResizeObserver watches the scene panel and updates canvas size when it resizes
+  const ro=new ResizeObserver(()=>{ canvas.width=scene.clientWidth; canvas.height=scene.clientHeight; });
+  ro.observe(scene);  // start watching
+  // Set initial canvas size immediately (ResizeObserver fires later on first resize)
+  canvas.width=scene.clientWidth; canvas.height=scene.clientHeight;
+
+  setStatus('Loading hand tracking model…','warn');  // update chip while model downloads
+
+  try {
+    // Create a MediaPipe Hands instance; locateFile tells it where to find its WASM files
+    hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+    hands.setOptions({
+      maxNumHands:MAX_HANDS,        // track up to 2 hands
+      modelComplexity:1,            // 0=fast/rough, 1=accurate (we want accuracy for pinch detection)
+      minDetectionConfidence:0.72,  // minimum confidence to first detect a hand (higher = fewer false detections)
+      minTrackingConfidence:0.62    // minimum confidence to keep tracking a hand between frames
+    });
+    hands.onResults(onResults);  // register our handler — MediaPipe calls it each frame
+
+    // Camera utility feeds frames from the webcam to the hands model
+    mpCamera=new Camera(video,{
+      onFrame:async()=>{await hands.send({image:video});},  // send each video frame to the model
+      width:640,height:480  // camera resolution (lower = faster processing)
+    });
+    await mpCamera.start();  // request camera permission and start streaming
+    setStatus('Camera active — raise a closed fist to activate the keyboard','warn');
+
+  } catch(e) {
+    setStatus('Camera error: '+e.message,'');  // show error if camera permission denied or other issue
+    const btn=document.getElementById('start-btn');
+    btn.style.display='flex'; btn.textContent='Retry'; started=false;  // show the button again for retry
+  }
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// SECTION 19 — INITIALIZATION
+// Runs once when the page first loads.
+// ══════════════════════════════════════════════════════════════
+
+loadFromStorage();  // restore previously typed text from localStorage
+
+// Whenever the user types directly in the textarea (not via keyboard), keep char count + storage in sync
+document.getElementById('typed-output').addEventListener('input',()=>{updateCharCount();saveToStorage();});
+
+</script>  <!-- end of JavaScript -->
+</body>  <!-- end of visible page content -->
+</html>  <!-- end of document -->
